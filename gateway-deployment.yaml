@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: healthcaregateway
+  namespace: healthcare
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: healthcaregateway}
+  template:
+    metadata:
+      labels: {app: healthcaregateway}
+    spec:
+      containers:
+        - name: healthcaregateway
+          image: healthcaregateway:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          env:
+            - name: ASPNETCORE_URLS
+              value: http://+:5000
+          readinessProbe:
+            tcpSocket: {port: 5000}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: healthcaregateway
+  namespace: healthcare
+spec:
+  type: ClusterIP
+  selector: {app: healthcaregateway}
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000

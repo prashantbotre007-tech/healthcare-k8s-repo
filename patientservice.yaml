@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: patientservice
+  namespace: healthcare
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: patientservice}
+  template:
+    metadata:
+      labels: {app: patientservice}
+    spec:
+      containers:
+        - name: patientservice
+          image: patientservice:v5
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ASPNETCORE_URLS
+              value: http://+:8080
+            - name: RabbitMQ__ConnectionString
+              valueFrom:
+                secretKeyRef:
+                  name: healthcare-connections
+                  key: rabbitmq-uri
+            - name: ConnectionStrings__PatientDB
+              valueFrom:
+                secretKeyRef:
+                  name: healthcare-connections
+                  key: patient-db
+          readinessProbe:
+            tcpSocket: {port: 8080}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: patientservice
+  namespace: healthcare
+spec:
+  type: ClusterIP
+  selector: {app: patientservice}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
